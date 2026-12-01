@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="hi" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SoilSense — हर छोटे किसान के लिए किफायती स्मार्ट खेती</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@5/dist/email.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            hindi: ['"Noto Sans Devanagari"', 'Inter', 'sans-serif'],
+            brand: ['Inter', '"Noto Sans Devanagari"', 'sans-serif'],
+          },
+          colors: {
+            leaf: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              200: '#bbf7d0',
+              600: '#16a34a',
+              700: '#15803d',
+              800: '#166534',
+              900: '#14532d',
+            },
+            soil: {
+              50: '#fdf8f3',
+              100: '#f7ebd9',
+              700: '#92400e',
+              800: '#78350f',
+              900: '#451a03',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
+      background-color: #fafaf9;
+      color: #1c1917;
+    }
+    .brand-word {
+      font-family: 'Inter', sans-serif;
+      letter-spacing: -0.02em;
+    }
+    input[type="range"].moisture-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #dc2626 0%, #f59e0b 32%, #16a34a 55%, #0284c7 85%, #1d4ed8 100%);
+      outline: none;
+    }
+    input[type="range"].moisture-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 4px solid #15803d;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+      cursor: pointer;
+    }
+    input[type="range"].moisture-slider::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 4px solid #15803d;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+      cursor: pointer;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(8px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-pop {
+      animation: popIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-leaf-200 selection:text-leaf-900">
+
+  <!-- Toast Notification -->
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-stone-900 px-4 py-3 text-sm font-medium text-white shadow-xl">
+    <div class="flex items-center gap-2.5">
+      <i data-lucide="check-circle-2" class="h-5 w-5 shrink-0 text-leaf-400"></i>
+      <span id="toast-text"></span>
+    </div>
+  </div>
+
+  <!-- 1. Navbar -->
+  <header class="sticky top-0 z-40 border-b border-stone-200/80 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+      <a href="#top" class="flex items-center gap-2.5">
+        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-leaf-700 text-white shadow-sm">
+          <i data-lucide="sprout" class="h-5 w-5"></i>
+        </span>
+        <span class="brand-word text-xl font-extrabold text-leaf-900">SoilSense</span>
+      </a>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden items-center gap-6 text-sm font-semibold text-stone-700 md:flex">
+        <a href="#problem-solution" class="transition hover:text-leaf-700">समस्या और समाधान</a>
+        <a href="#live-demo" class="transition hover:text-leaf-700">लाइव डेमो</a>
+        <a href="#pricing" class="transition hover:text-leaf-700">किराया मॉडल</a>
+        <a href="#contact" class="transition hover:text-leaf-700">संपर्क</a>
+      </nav>
+
+      <div class="flex items-center gap-3">
+        <a href="#live-demo" class="hidden rounded-xl bg-leaf-700 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-leaf-800 sm:inline-flex sm:items-center sm:gap-1.5">
+          <span>लाइव डेमो देखें</span>
+          <i data-lucide="arrow-down-right" class="h-4 w-4"></i>
+        </a>
+        <button id="mobile-menu-btn" type="button" aria-label="मेनू खोलें" aria-expanded="false" class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-stone-200 text-stone-700 hover:bg-stone-100 md:hidden">
+          <i data-lucide="menu" class="h-5 w-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav Drawer -->
+    <div id="mobile-menu" class="hidden border-t border-stone-200 bg-white px-4 py-4 md:hidden">
+      <div class="flex flex-col gap-3 text-base font-semibold text-stone-800">
+        <a href="#problem-solution" class="mobile-nav-link rounded-lg px-3 py-2 hover:bg-leaf-50 hover:text-leaf-800">समस्या और समाधान</a>
+        <a href="#live-demo" class="mobile-nav-link rounded-lg px-3 py-2 hover:bg-leaf-50 hover:text-leaf-800">लाइव डेमो</a>
+        <a href="#pricing" class="mobile-nav-link rounded-lg px-3 py-2 hover:bg-leaf-50 hover:text-leaf-800">किराया मॉडल</a>
+        <a href="#contact" class="mobile-nav-link rounded-lg px-3 py-2 hover:bg-leaf-50 hover:text-leaf-800">संपर्क</a>
+        <a href="#live-demo" class="mobile-nav-link mt-1 inline-flex items-center justify-center gap-2 rounded-xl bg-leaf-700 px-4 py-3 text-center font-bold text-white">
+          <span>लाइव डेमो देखें</span>
+          <i data-lucide="play-circle" class="h-4 w-4"></i>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- 2. Hero Section -->
+    <section class="relative overflow-hidden bg-gradient-to-b from-leaf-50 via-white to-stone-50 pb-14 pt-10 sm:pb-20 sm:pt-16">
+      <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12">
+        <div class="lg:col-span-7">
+          <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-leaf-200 bg-white px-3.5 py-1.5 text-xs font-bold text-leaf-800 shadow-sm sm:text-sm">
+            <span class="h-2 w-2 rounded-full bg-leaf-600"></span>
+            <span>हर छोटे किसान के लिए किफायती स्मार्ट खेती • मेरठ पायलट</span>
+          </div>
+          <h1 class="text-3xl font-extrabold leading-tight text-stone-900 sm:text-4xl lg:text-5xl lg:leading-[1.2]">
+            अंदाज़े से नहीं, सही डेटा से सिंचाई करें — <span class="text-leaf-700">बिना किसी ऐप के</span>
+          </h1>
+          <p class="mt-4 max-w-2xl text-base leading-relaxed text-stone-700 sm:text-lg">
+            कम कीमत वाला ईएसपी8266 मिट्टी सेंसर जो सीधे आपके साधारण फोन पर एसएमएस या व्हाट्सऐप अलर्ट भेजता है — हर फसल सीज़न सिर्फ <strong class="text-leaf-800">₹500</strong> किराए में।
+          </p>
+
+          <div class="mt-7 flex flex-wrap items-center gap-4">
+            <a href="#live-demo" class="inline-flex items-center gap-2 rounded-2xl bg-leaf-700 px-6 py-4 text-base font-bold text-white shadow-lg shadow-leaf-700/20 transition hover:bg-leaf-800 active:scale-[0.99]">
+              <i data-lucide="smartphone" class="h-5 w-5"></i>
+              <span>लाइव डेमो देखें</span>
+            </a>
+            <div class="flex items-center gap-2.5 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm font-semibold text-stone-700">
+              <i data-lucide="indian-rupee" class="h-4 w-4 text-leaf-700"></i>
+              <span>डिवाइस खरीदना नहीं, सिर्फ ₹500/सीज़न किराया</span>
+            </div>
+          </div>
+
+          <!-- Quick Trust Metrics (Grounded) -->
+          <div class="mt-8 grid grid-cols-3 gap-3 border-t border-stone-200/80 pt-6 sm:max-w-lg">
+            <div>
+              <p class="text-xl font-extrabold text-leaf-800 sm:text-2xl">86%–88%</p>
+              <p class="text-xs font-medium text-stone-600 sm:text-sm">छोटे व सीमांत किसान</p>
+            </div>
+            <div>
+              <p class="text-xl font-extrabold text-leaf-800 sm:text-2xl">₹500</p>
+              <p class="text-xs font-medium text-stone-600 sm:text-sm">प्रति सीज़न किराया</p>
+            </div>
+            <div>
+              <p class="text-xl font-extrabold text-leaf-800 sm:text-2xl">0 ऐप</p>
+              <p class="text-xs font-medium text-stone-600 sm:text-sm">सीधे एसएमएस अलर्ट</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5">
+          <div class="relative overflow-hidden rounded-3xl border border-leaf-200 bg-white p-2 shadow-xl">
+            <img
+              src="./images/hero-farm.jpg"
+              alt="उत्तर प्रदेश के खेतों में हरी फसल और उपजाऊ मिट्टी"
+              class="h-64 w-full rounded-2xl object-cover sm:h-80 lg:h-96"
+            />
+            <div class="mt-2 flex items-center justify-between rounded-2xl bg-leaf-50 px-4 py-3 text-xs font-semibold text-leaf-900 sm:text-sm">
+              <span class="flex items-center gap-1.5">
+                <i data-lucide="map-pin" class="h-4 w-4 text-leaf-700"></i>
+                <span>मेरठ (उत्तर प्रदेश) पायलट क्षेत्र</span>
+              </span>
+              <span class="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-leaf-800 shadow-sm">साधारण फोन पर भी काम</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. समस्या और हमारा समाधान -->
+    <section id="problem-solution" class="border-t border-stone-200 bg-white py-14 sm:py-20">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="mx-auto max-w-3xl text-center">
+          <span class="inline-block rounded-full bg-soil-100 px-3.5 py-1 text-xs font-bold text-soil-800">समस्या और समाधान</span>
+          <h2 class="mt-3 text-2xl font-extrabold text-stone-900 sm:text-3xl">छोटे किसानों की सबसे बड़ी समस्या का सरल हल</h2>
+          <p class="mt-3 text-sm leading-relaxed text-stone-600 sm:text-base">
+            कृषि जनगणना के अनुसार भारत के <strong class="text-stone-900">86%–88% किसान</strong> छोटे और सीमांत किसान हैं (2 हेक्टेयर तक की ज़मीन)। महंगे सेंसर और कठिन ऐप इनके लिए उपयोगी नहीं हैं।
+          </p>
+        </div>
+
+        <div class="mt-10 grid gap-6 md:grid-cols-2">
+          <!-- Problem Card -->
+          <div class="rounded-3xl border border-amber-200 bg-soil-50 p-6 sm:p-8">
+            <div class="mb-4 flex items-center gap-3">
+              <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-100 text-amber-800">
+                <i data-lucide="alert-triangle" class="h-6 w-6"></i>
+              </span>
+              <div>
+                <h3 class="text-lg font-extrabold text-stone-900 sm:text-xl">अभी क्या होता है</h3>
+                <p class="text-xs font-semibold text-amber-800">पारंपरिक अंदाज़े से खेती</p>
+              </div>
+            </div>
+            <ul class="space-y-3.5 text-sm font-medium text-stone-700 sm:text-base">
+              <li class="flex items-start gap-2.5">
+                <i data-lucide="x-circle" class="mt-0.5 h-5 w-5 shrink-0 text-red-600"></i>
+                <span>अंदाज़े से सिंचाई करने पर ज़रूरत से ज़्यादा पानी और बिजली/डीज़ल की बर्बादी।</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <i data-lucide="x-circle" class="mt-0.5 h-5 w-5 shrink-0 text-red-600"></i>
+                <span>ज़्यादा पानी और गलत समय पर खाद से मिट्टी की सेहत लगातार खराब होना।</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <i data-lucide="x-circle" class="mt-0.5 h-5 w-5 shrink-0 text-red-600"></i>
+                <span>बाज़ार के सेंसर ₹21,000 से ₹34,500 तक के हैं — छोटे किसान इन्हें खरीद नहीं सकते।</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <i data-lucide="x-circle" class="mt-0.5 h-5 w-5 shrink-0 text-red-600"></i>
+                <span>कठिन स्मार्टफोन ऐप और अंग्रेजी डैशबोर्ड समझना मुश्किल।</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Solution Card -->
+          <div class="rounded-3xl border-2 border-leaf-600 bg-leaf-50/70 p-6 shadow-sm sm:p-8">
+            <div class="mb-4 flex items-center gap-3">
+              <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-leaf-700 text-white">
+                <i data-lucide="check-circle-2" class="h-6 w-6"></i>
+              </span>
+              <div>
+                <h3 class="text-lg font-extrabold text-stone-900 sm:text-xl"><span class="brand-word">SoilSense</span> के साथ</h3>
+                <p class="text-xs font-semibold text-leaf-800">सटीक समय पर एसएमएस अलर्ट, कम लागत</p>
+              </div>
+            </div>
+            <ul class="space-y-3.5 text-sm font-medium text-stone-800 sm:text-base">
+              <li class="flex items-start gap-2.5">
+                <i data-lucide="check" class="mt-0.5 h-5 w-5 shrink-0 text-leaf-700"></i>
+                <span>खेत में लगा कम-कीमत ईएसपी8266 सेंसर 24 घंटे मिट्टी की असली नमी मापता है।</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <i data-lucide="check" class="mt-0.5 h-5 w-5 shrink-0 text-leaf-700"></i>
+                <span>सीधे साधारण फोन पर सरल हिंदी में एसएमएस या व्हाट्सऐप अलर्ट — <strong>कोई ऐप नहीं</strong>।</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <i data-lucide="check" class="mt-0.5 h-5 w-5 shrink-0 text-leaf-700"></i>
+                <span>सिर्फ <strong>₹500 प्रति सीज़न</strong> किराया मॉडल — खरीदने का कोई भारी खर्च नहीं।</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <i data-lucide="check" class="mt-0.5 h-5 w-5 shrink-0 text-leaf-700"></i>
+                <span>सही समय पर सिंचाई से पानी की बचत, कम लागत और बेहतर फसल उपज।</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. कैसे काम करता है (4 Steps) -->
+    <section class="border-t border-stone-200 bg-stone-50 py-14 sm:py-20">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="grid items-center gap-10 lg:grid-cols-12">
+          <div class="lg:col-span-5">
+            <div class="overflow-hidden rounded-3xl border border-stone-200 bg-white p-2 shadow-md">
+              <img
+                src="./images/prototype.jpg"
+                alt="मिट्टी में लगा SoilSense नमी सेंसर प्रोटोटाइप"
+                class="h-64 w-full rounded-2xl object-cover sm:h-72"
+              />
+              <div class="px-3 py-3">
+                <p class="text-sm font-bold text-stone-900">ईएसपी8266 नमी सेंसर (संस्करण 1 प्रोटोटाइप)</p>
+                <p class="mt-0.5 text-xs text-stone-600">अनुमानित निर्माण लागत: ₹2,000 प्रति यूनिट • मौसम-रोधी डिज़ाइन</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7">
+            <span class="inline-block rounded-full bg-leaf-100 px-3.5 py-1 text-xs font-bold text-leaf-800">4 आसान चरण</span>
+            <h2 class="mt-3 text-2xl font-extrabold text-stone-900 sm:text-3xl"><span class="brand-word">SoilSense</span> कैसे काम करता है?</h2>
+            <p class="mt-2 text-sm text-stone-600 sm:text-base">किसान को कोई सेटअप या तकनीकी ज्ञान नहीं चाहिए — बस सेंसर लगाएं और अलर्ट पाएं।</p>
+
+            <div class="mt-6 grid gap-4 sm:grid-cols-2">
+              <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+                <div class="mb-2 flex items-center justify-between">
+                  <span class="flex h-8 w-8 items-center justify-center rounded-full bg-leaf-700 text-sm font-extrabold text-white">1</span>
+                  <i data-lucide="map-pin" class="h-5 w-5 text-leaf-700"></i>
+                </div>
+                <h3 class="font-bold text-stone-900">खेत में सेंसर लगाएं</h3>
+                <p class="mt-1 text-sm text-stone-600">फसल की जड़ के पास मिट्टी में सेंसर लगाया जाता है।</p>
+              </div>
+
+              <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+                <div class="mb-2 flex items-center justify-between">
+                  <span class="flex h-8 w-8 items-center justify-center rounded-full bg-leaf-700 text-sm font-extrabold text-white">2</span>
+                  <i data-lucide="cpu" class="h-5 w-5 text-leaf-700"></i>
+                </div>
+                <h3 class="font-bold text-stone-900">रीडिंग प्रोसेस हों</h3>
+                <p class="mt-1 text-sm text-stone-600">ईएसपी8266 चिप मिट्टी की नमी (%) मापकर सर्वर को भेजती है।</p>
+              </div>
+
+              <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+                <div class="mb-2 flex items-center justify-between">
+                  <span class="flex h-8 w-8 items-center justify-center rounded-full bg-leaf-700 text-sm font-extrabold text-white">3</span>
+                  <i data-lucide="message-square" class="h-5 w-5 text-leaf-700"></i>
+                </div>
+                <h3 class="font-bold text-stone-900">एसएमएस / व्हाट्सऐप अलर्ट पाएं</h3>
+                <p class="mt-1 text-sm text-stone-600">सीधे किसान के साधारण या स्मार्टफोन पर हिंदी में संदेश पहुंचता है।</p>
+              </div>
+
+              <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+                <div class="mb-2 flex items-center justify-between">
+                  <span class="flex h-8 w-8 items-center justify-center rounded-full bg-leaf-700 text-sm font-extrabold text-white">4</span>
+                  <i data-lucide="droplets" class="h-5 w-5 text-leaf-700"></i>
+                </div>
+                <h3 class="font-bold text-stone-900">सही समय पर सिंचाई करें</h3>
+                <p class="mt-1 text-sm text-stone-600">न ज़्यादा पानी, न सूखा — सही समय पर सिंचाई से फसल सुरक्षित रहती है।</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. लाइव इंटरैक्टिव MVP डेमो -->
+    <section id="live-demo" class="border-t border-stone-200 bg-gradient-to-b from-white to-leaf-50/50 py-14 sm:py-20">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="mx-auto max-w-3xl text-center">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-leaf-700 px-3.5 py-1 text-xs font-bold text-white">
+            <span class="h-2 w-2 animate-pulse rounded-full bg-leaf-200"></span>
+            <span>इंटरैक्टिव MVP प्रदर्शन</span>
+          </span>
+          <h2 class="mt-3 text-2xl font-extrabold text-stone-900 sm:text-3xl"><span class="brand-word">SoilSense</span> लाइव सेंसर और एसएमएस सिम्युलेटर</h2>
+          <p class="mt-2 text-sm text-stone-600 sm:text-base">नीचे फसल चुनें और मिट्टी की नमी (%) बदलकर देखें कि किसान के साधारण फोन पर तुरंत कैसा अलर्ट जाता है।</p>
+        </div>
+
+        <div class="mt-10 grid items-start gap-8 lg:grid-cols-12">
+          <!-- Controls Panel -->
+          <div class="rounded-3xl border border-stone-200 bg-white p-6 shadow-lg lg:col-span-7 sm:p-8">
+            <!-- Crop Selector -->
+            <div>
+              <label class="block text-sm font-bold text-stone-800">1. अपनी फसल चुनें</label>
+              <div id="crop-buttons" class="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                <button type="button" data-crop="wheat" class="crop-btn rounded-xl border-2 border-stone-200 bg-white px-3 py-2.5 text-sm font-bold text-stone-700 transition hover:border-leaf-600">🌾 गेहूं</button>
+                <button type="button" data-crop="sugarcane" class="crop-btn rounded-xl border-2 border-leaf-700 bg-leaf-50 px-3 py-2.5 text-sm font-bold text-leaf-900 transition">🎋 गन्ना</button>
+                <button type="button" data-crop="paddy" class="crop-btn rounded-xl border-2 border-stone-200 bg-white px-3 py-2.5 text-sm font-bold text-stone-700 transition hover:border-leaf-600">🌱 धान</button>
+                <button type="button" data-crop="vegetables" class="crop-btn rounded-xl border-2 border-stone-200 bg-white px-3 py-2.5 text-sm font-bold text-stone-700 transition hover:border-leaf-600">🥬 सब्ज़ियां</button>
+              </div>
+            </div>
+
+            <!-- Soil Type Selector (Optional) -->
+            <div class="mt-6">
+              <label for="soil-type" class="block text-sm font-bold text-stone-800">2. मिट्टी का प्रकार चुनें (वैकल्पिक)</label>
+              <select id="soil-type" class="mt-2 w-full rounded-xl border border-stone-300 bg-stone-50 px-4 py-2.5 text-sm font-semibold text-stone-800 focus:border-leaf-700 focus:outline-none">
+                <option value="दोमट मिट्टी">दोमट मिट्टी (मेरठ क्षेत्र की सामान्य मिट्टी)</option>
+                <option value="चिकनी मिट्टी">चिकनी मिट्टी (ज़्यादा समय नमी रखने वाली)</option>
+                <option value="बलुई मिट्टी">बलुई मिट्टी (जल्दी सूखने वाली)</option>
+              </select>
+            </div>
+
+            <!-- Moisture Slider -->
+            <div class="mt-6 rounded-2xl border border-stone-200 bg-stone-50 p-4 sm:p-5">
+              <div class="flex items-center justify-between">
+                <label for="moisture-slider" class="text-sm font-bold text-stone-800">3. मिट्टी की नमी (%) सेट करें</label>
+                <span id="moisture-value" class="rounded-xl bg-leaf-700 px-3 py-1 text-lg font-extrabold text-white">22%</span>
+              </div>
+              <input id="moisture-slider" type="range" min="0" max="100" value="22" class="moisture-slider mt-4 w-full cursor-pointer" />
+              <div class="mt-2 flex justify-between text-xs font-semibold text-stone-500">
+                <span>0% (पूरी सूखी)</span>
+                <span>50% (मध्यम)</span>
+                <span>100% (जलभराव)</span>
+              </div>
+
+              <!-- Quick Presets -->
+              <div class="mt-4 flex flex-wrap gap-2">
+                <button type="button" data-preset="22" class="preset-btn rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-800 hover:bg-red-100">सूखी स्थिति (22%)</button>
+                <button type="button" data-preset="55" class="preset-btn rounded-lg border border-leaf-200 bg-leaf-50 px-3 py-1.5 text-xs font-bold text-leaf-800 hover:bg-leaf-100">सही नमी (55%)</button>
+                <button type="button" data-preset="88" class="preset-btn rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-800 hover:bg-sky-100">ज़्यादा पानी (88%)</button>
+              </div>
+            </div>
+
+            <!-- Live Sensor Diagnostics -->
+            <div class="mt-6 grid gap-3 sm:grid-cols-3">
+              <div class="rounded-2xl border border-stone-200 bg-white p-3.5">
+                <p class="text-xs font-semibold text-stone-500">ईएसपी8266 सेंसर स्थिति</p>
+                <span id="sensor-status-badge" class="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-red-100 px-3 py-1 text-xs font-extrabold text-red-800">
+                  बहुत कम नमी
+                </span>
+              </div>
+              <div class="rounded-2xl border border-stone-200 bg-white p-3.5">
+                <p class="text-xs font-semibold text-stone-500">अनुमानित पानी बचत</p>
+                <p id="water-saved" class="mt-1 text-base font-extrabold text-leaf-800">~30% कम पानी</p>
+              </div>
+              <div class="rounded-2xl border border-stone-200 bg-white p-3.5">
+                <p class="text-xs font-semibold text-stone-500">अनुमानित बचत / सीज़न</p>
+                <p id="cost-saved" class="mt-1 text-base font-extrabold text-leaf-800">~₹1,400 – ₹1,800</p>
+              </div>
+            </div>
+
+            <!-- Live Irrigation Advice -->
+            <div class="mt-4 rounded-2xl border border-leaf-200 bg-leaf-50/70 p-4">
+              <p class="text-xs font-bold text-leaf-900">सिंचाई सलाह (रीयल-टाइम):</p>
+              <p id="irrigation-advice" class="mt-1 text-sm font-semibold text-stone-800"></p>
+            </div>
+
+            <!-- Channel Toggle & Send Test SMS Button -->
+            <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div class="inline-flex rounded-xl border border-stone-200 bg-stone-100 p-1">
+                <button type="button" id="channel-sms" class="rounded-lg bg-white px-3.5 py-2 text-xs font-bold text-stone-900 shadow-sm">एसएमएस मोड</button>
+                <button type="button" id="channel-whatsapp" class="rounded-lg px-3.5 py-2 text-xs font-bold text-stone-600 hover:text-stone-900">व्हाट्सऐप मोड</button>
+              </div>
+
+              <button type="button" id="send-test-btn" class="inline-flex items-center justify-center gap-2 rounded-xl bg-leaf-700 px-5 py-3 text-sm font-bold text-white shadow-md transition hover:bg-leaf-800 active:scale-[0.99]">
+                <i data-lucide="send" class="h-4 w-4"></i>
+                <span>टेस्ट एसएमएस भेजें (सिम्युलेशन)</span>
+              </button>
+            </div>
+
+            <!-- Delivery Status Feedback -->
+            <div id="delivery-feedback" class="mt-4 hidden rounded-xl border border-leaf-300 bg-leaf-100/80 px-4 py-3 text-xs font-bold text-leaf-900 sm:text-sm">
+              <div class="flex items-center gap-2">
+                <i data-lucide="check-check" class="h-4 w-4 shrink-0 text-leaf-700"></i>
+                <span id="delivery-feedback-text"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Realistic Feature-Phone / Simple Phone Mockup -->
+          <div class="flex flex-col items-center lg:col-span-5">
+            <div class="w-full max-w-[320px] rounded-[2.2rem] border-4 border-stone-800 bg-stone-900 p-3.5 shadow-2xl">
+              <!-- Speaker notch -->
+              <div class="mx-auto mb-3 h-1.5 w-16 rounded-full bg-stone-700"></div>
+
+              <!-- Phone Screen -->
+              <div id="phone-screen" class="overflow-hidden rounded-2xl bg-stone-100 text-stone-900">
+                <!-- Status bar -->
+                <div class="flex items-center justify-between bg-stone-800 px-3 py-1.5 text-[11px] font-semibold text-stone-200">
+                  <span>जियो / एयरटेल 2G</span>
+                  <span id="phone-time">शाम 05:30</span>
+                  <span>🔋 88%</span>
+                </div>
+
+                <!-- Message App Header -->
+                <div id="phone-app-header" class="flex items-center justify-between bg-leaf-800 px-3.5 py-2.5 text-white">
+                  <div class="flex items-center gap-2">
+                    <span class="flex h-7 w-7 items-center justify-center rounded-full bg-white/20 text-xs font-extrabold">S</span>
+                    <div>
+                      <p class="brand-word text-sm font-bold leading-none">SoilSense</p>
+                      <p id="phone-channel-label" class="mt-0.5 text-[10px] text-leaf-100">एसएमएस अलर्ट सेवा</p>
+                    </div>
+                  </div>
+                  <span class="rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-bold">लाइव</span>
+                </div>
+
+                <!-- Chat / SMS Body -->
+                <div class="min-h-[230px] space-y-3 bg-[#efeae2] p-3.5">
+                  <div class="mx-auto w-fit rounded-full bg-white/80 px-2.5 py-0.5 text-[10px] font-bold text-stone-600">आज</div>
+
+                  <div id="sms-bubble" class="animate-pop rounded-2xl rounded-tl-sm bg-white p-3.5 text-sm leading-relaxed text-stone-900 shadow-sm">
+                    <p id="sms-preview-text" class="font-semibold"></p>
+                    <div class="mt-2 flex items-center justify-between border-t border-stone-100 pt-1.5 text-[10px] font-semibold text-stone-500">
+                      <span id="sms-soil-tag">मिट्टी: दोमट</span>
+                      <span id="sms-status-tick" class="text-leaf-700">प्राप्त ✓✓</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Feature-phone keypad hint -->
+              <div class="mt-3.5 grid grid-cols-3 gap-1.5 px-2 pb-1 text-center text-[11px] font-bold text-stone-400">
+                <div class="rounded-lg bg-stone-800 py-1.5">1</div>
+                <div class="rounded-lg bg-stone-800 py-1.5">2</div>
+                <div class="rounded-lg bg-stone-800 py-1.5">3</div>
+                <div class="rounded-lg bg-stone-800 py-1.5">4</div>
+                <div class="rounded-lg bg-stone-800 py-1.5 text-leaf-400">ठीक</div>
+                <div class="rounded-lg bg-stone-800 py-1.5">6</div>
+              </div>
+            </div>
+            <p class="mt-3 text-center text-xs font-semibold text-stone-500">साधारण बटन वाले फोन पर भी बिना इंटरनेट के एसएमएस अलर्ट</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. प्रतियोगी तुलना और बिज़नेस मॉडल -->
+    <section id="pricing" class="border-t border-stone-200 bg-white py-14 sm:py-20">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="mx-auto max-w-3xl text-center">
+          <span class="inline-block rounded-full bg-leaf-100 px-3.5 py-1 text-xs font-bold text-leaf-800">बाज़ार तुलना और किराया मॉडल</span>
+          <h2 class="mt-3 text-2xl font-extrabold text-stone-900 sm:text-3xl">महंगे डिवाइस खरीदने के बजाय ₹500 प्रति सीज़न किराया</h2>
+          <p class="mt-2 text-sm text-stone-600 sm:text-base"><span class="brand-word">SoilSense</span> डिवाइस बेचा नहीं जाता — यह हर फसल सीज़न किसानों के बीच रोटेट होता है।</p>
+        </div>
+
+        <!-- Comparison Table -->
+        <div class="mt-10 overflow-x-auto rounded-3xl border border-stone-200 shadow-sm">
+          <table class="w-full min-w-[640px] border-collapse text-left text-sm">
+            <thead>
+              <tr class="bg-stone-100 text-stone-800">
+                <th class="px-5 py-4 font-extrabold">विशेषता</th>
+                <th class="bg-leaf-800 px-5 py-4 font-extrabold text-white"><span class="brand-word">SoilSense</span> (हमारा मॉडल)</th>
+                <th class="px-5 py-4 font-extrabold">युक्तिक्स ग्रीनसेंस</th>
+                <th class="px-5 py-4 font-extrabold">सन बायो आईटी</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-stone-200 bg-white">
+              <tr>
+                <td class="px-5 py-4 font-bold text-stone-800">कीमत और मॉडल</td>
+                <td class="bg-leaf-50/70 px-5 py-4 font-extrabold text-leaf-900">₹500 प्रति सीज़न (किराया मॉडल)</td>
+                <td class="px-5 py-4 font-medium text-stone-700">₹34,500 प्रति डिवाइस (खरीदना अनिवार्य)</td>
+                <td class="px-5 py-4 font-medium text-stone-700">₹21,732 – ₹31,857 प्रति एनपीके डिवाइस (कोई रेंटल विकल्प नहीं)</td>
+              </tr>
+              <tr>
+                <td class="px-5 py-4 font-bold text-stone-800">अलर्ट का माध्यम</td>
+                <td class="bg-leaf-50/70 px-5 py-4 font-bold text-leaf-900">एसएमएस / व्हाट्सऐप अलर्ट (बिना ऐप)</td>
+                <td class="px-5 py-4 font-medium text-stone-700">क्लाउड डैशबोर्ड</td>
+                <td class="px-5 py-4 font-medium text-stone-700">कंपनी सॉफ्टवेयर / मोबाइल ऐप</td>
+              </tr>
+              <tr>
+                <td class="px-5 py-4 font-bold text-stone-800">साधारण फोन पर उपयोग</td>
+                <td class="bg-leaf-50/70 px-5 py-4 font-bold text-leaf-900">हाँ — बिना स्मार्टफोन के काम करता है</td>
+                <td class="px-5 py-4 font-medium text-stone-700">नहीं — इंटरनेट व स्क्रीन ज़रूरी</td>
+                <td class="px-5 py-4 font-medium text-stone-700">नहीं — स्मार्टफोन व ऐप ज़रूरी</td>
+              </tr>
+              <tr>
+                <td class="px-5 py-4 font-bold text-stone-800">छोटे किसानों के लिए सुलभता</td>
+                <td class="bg-leaf-50/70 px-5 py-4 font-bold text-leaf-900">अत्यधिक किफायती (सीज़न के अनुसार किराया)</td>
+                <td class="px-5 py-4 font-medium text-stone-700">कम (बड़े फार्म और संस्थानों के लिए)</td>
+                <td class="px-5 py-4 font-medium text-stone-700">कम (अधिक शुरुआती निवेश)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Business Model & Unit Economics Cards -->
+        <div class="mt-8 grid gap-5 md:grid-cols-3">
+          <div class="rounded-3xl border-2 border-leaf-700 bg-leaf-50 p-6">
+            <p class="text-xs font-bold text-leaf-800">प्रस्तावित किराया</p>
+            <p class="mt-2 text-3xl font-extrabold text-leaf-900">₹500 <span class="text-base font-bold">/ सीज़न</span></p>
+            <p class="mt-2 text-sm text-stone-700">हर फसल सीज़न के बाद डिवाइस दूसरे किसान के खेत में रोटेट किया जाता है।</p>
+          </div>
+
+          <div class="rounded-3xl border border-stone-200 bg-stone-50 p-6">
+            <p class="text-xs font-bold text-stone-600">अनुमानित निर्माण लागत (संस्करण 1)</p>
+            <p class="mt-2 text-3xl font-extrabold text-stone-900">₹2,000 <span class="text-base font-bold">/ यूनिट</span></p>
+            <p class="mt-2 text-sm text-stone-700">कम-कीमत ईएसपी8266 नमी सेंसर हार्डवेयर — सिर्फ <strong>4 सीज़न में ब्रेक-ईवन</strong>।</p>
+          </div>
+
+          <div class="rounded-3xl border border-stone-200 bg-stone-50 p-6">
+            <p class="text-xs font-bold text-stone-600">विस्तार साझेदारी</p>
+            <p class="mt-2 text-lg font-extrabold text-stone-900">किसान समूह, कृषि दुकानें और एनजीओ</p>
+            <p class="mt-2 text-sm text-stone-700">मेरठ के गांवों से पायलट के बाद स्थानीय कृषि केंद्रों के ज़रिए वितरण।</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. किसान सर्वेक्षण और ईमानदार रोडमैप -->
+    <section id="roadmap" class="border-t border-stone-200 bg-stone-50 py-14 sm:py-20">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="grid gap-10 lg:grid-cols-12">
+          <!-- Left: Roadmap & Honest Limitations -->
+          <div class="space-y-6 lg:col-span-6">
+            <div>
+              <span class="inline-block rounded-full bg-leaf-100 px-3.5 py-1 text-xs font-bold text-leaf-800">मेरठ पायलट और रोडमैप</span>
+              <h2 class="mt-3 text-2xl font-extrabold text-stone-900 sm:text-3xl">हमारी प्रगति और आगे के 3 कदम</h2>
+              <p class="mt-2 text-sm text-stone-600 sm:text-base">हम कोई बढ़ा-चढ़ाकर दावा नहीं करते — मेरठ के आस-पास के गांवों में ज़मीनी सर्वेक्षण और निर्माण पर ईमानदारी से काम कर रहे हैं।</p>
+            </div>
+
+            <!-- 3-Step Roadmap -->
+            <div class="space-y-3.5">
+              <div class="flex items-start gap-4 rounded-2xl border border-leaf-300 bg-white p-4 shadow-sm">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-leaf-700 text-sm font-extrabold text-white">1</span>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <h3 class="font-extrabold text-stone-900">वैलिडेशन</h3>
+                    <span class="rounded-full bg-leaf-100 px-2.5 py-0.5 text-[11px] font-bold text-leaf-800">प्रगति पर</span>
+                  </div>
+                  <p class="mt-1 text-sm text-stone-600">मेरठ किसान सर्वेक्षण से ₹500 प्रति सीज़न किराया कीमत की पुष्टि और किसानों की ज़रूरतों को समझना।</p>
+                </div>
+              </div>
+
+              <div class="flex items-start gap-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-stone-800 text-sm font-extrabold text-white">2</span>
+                <div>
+                  <h3 class="font-extrabold text-stone-900">निर्माण</h3>
+                  <p class="mt-1 text-sm text-stone-600">ईएसपी8266 प्रोटोटाइप बिल्ड, बैटरी लाइफ और फील्ड में नमी रीडिंग की सटीकता की टेस्टिंग।</p>
+                </div>
+              </div>
+
+              <div class="flex items-start gap-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-stone-800 text-sm font-extrabold text-white">3</span>
+                <div>
+                  <h3 class="font-extrabold text-stone-900">पायलट</h3>
+                  <p class="mt-1 text-sm text-stone-600">मेरठ के एक गांव में वास्तविक फसलों पर पायलट शुरुआत और किसानों से सीधी प्रतिक्रिया।</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Honest Limitations Box -->
+            <div class="rounded-3xl border-2 border-amber-300 bg-amber-50/90 p-5 sm:p-6">
+              <div class="flex items-center gap-2.5 text-amber-900">
+                <i data-lucide="shield-alert" class="h-5 w-5 shrink-0"></i>
+                <h3 class="text-base font-extrabold">ईमानदार सीमाएं (पारदर्शिता)</h3>
+              </div>
+              <p class="mt-2 text-sm leading-relaxed text-stone-800">
+                <strong>संस्करण 1</strong> केवल मिट्टी की नमी मापने और सिंचाई अलर्ट पर केंद्रित है। एनपीके / खाद सेंसर (लगभग <strong>₹7,000</strong> मॉड्यूल लागत के कारण) लागत समीक्षा के बाद <strong>संस्करण 2</strong> में जोड़ा जाएगा। इसके अलावा, डिवाइस रोटेशन की लॉजिस्टिक्स और मरम्मत लागत को कम रखने पर अभी काम जारी है।
+              </p>
+            </div>
+          </div>
+
+          <!-- Right: Interactive 3-Field Feedback Form -->
+          <div class="lg:col-span-6">
+            <div class="rounded-3xl border border-stone-200 bg-white p-6 shadow-lg sm:p-8">
+              <div class="mb-5">
+                <span class="inline-block rounded-full bg-soil-100 px-3 py-1 text-xs font-bold text-soil-800">लाइव परीक्षण व सर्वेक्षण</span>
+                <h3 class="mt-2 text-xl font-extrabold text-stone-900">किसान / टेस्टर फीडबैक फॉर्म</h3>
+                <p class="mt-1 text-sm text-stone-600">मेरठ किसान सर्वे और डेमो परीक्षण के लिए अपना सुझाव दर्ज करें।</p>
+              </div>
+
+              <form id="feedback-form" class="space-y-4">
+                <div class="hidden" aria-hidden="true">
+                  <label for="fb-website">Website</label>
+                  <input id="fb-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+                </div>
+                <div>
+                  <label for="fb-name" class="block text-sm font-bold text-stone-800">नाम *</label>
+                  <input id="fb-name" type="text" required placeholder="जैसे: रमेश कुमार" class="mt-1.5 w-full rounded-xl border border-stone-300 bg-stone-50 px-4 py-2.5 text-sm font-medium text-stone-900 focus:border-leaf-700 focus:bg-white focus:outline-none" />
+                </div>
+                <div>
+                  <label for="fb-village" class="block text-sm font-bold text-stone-800">गांव / फसल *</label>
+                  <input id="fb-village" type="text" required placeholder="जैसे: दौराला (मेरठ) / गन्ना व गेहूं" class="mt-1.5 w-full rounded-xl border border-stone-300 bg-stone-50 px-4 py-2.5 text-sm font-medium text-stone-900 focus:border-leaf-700 focus:bg-white focus:outline-none" />
+                </div>
+                <div>
+                  <label for="fb-suggestion" class="block text-sm font-bold text-stone-800">सुझाव *</label>
+                  <textarea id="fb-suggestion" rows="3" required placeholder="₹500 किराया मॉडल या एसएमएस अलर्ट पर अपने विचार लिखें..." class="mt-1.5 w-full rounded-xl border border-stone-300 bg-stone-50 px-4 py-2.5 text-sm font-medium text-stone-900 focus:border-leaf-700 focus:bg-white focus:outline-none"></textarea>
+                </div>
+                <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-leaf-700 px-5 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-leaf-800">
+                  <i data-lucide="send" class="h-4 w-4"></i>
+                  <span>सुझाव दर्ज करें</span>
+                </button>
+              </form>
+
+              <!-- Instant Confirmation -->
+              <div id="fb-confirmation" class="mt-4 hidden rounded-2xl border border-leaf-300 bg-leaf-50 p-4 text-sm font-bold text-leaf-900">
+                <div class="flex items-start gap-2.5">
+                  <i data-lucide="check-circle-2" class="mt-0.5 h-5 w-5 shrink-0 text-leaf-700"></i>
+                  <div>
+                    <p>धन्यवाद! आपका फीडबैक सफलतापूर्वक दर्ज हो गया है।</p>
+                    <p class="mt-0.5 text-xs font-medium text-leaf-800">यह मेरठ पायलट और उत्पाद सुधार में मदद करेगा।</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Live Session Feedback List -->
+              <div id="fb-list-wrapper" class="mt-5 hidden border-t border-stone-200 pt-4">
+                <p class="text-xs font-bold text-stone-500">इस सत्र में प्राप्त सुझाव:</p>
+                <div id="fb-list" class="mt-2.5 space-y-2.5"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 8. Footer & Social Credibility -->
+  <footer id="contact" class="border-t border-stone-800 bg-stone-900 py-12 text-stone-200">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="grid gap-8 md:grid-cols-3">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-leaf-600 text-white">
+              <i data-lucide="sprout" class="h-5 w-5"></i>
+            </span>
+            <span class="brand-word text-xl font-extrabold text-white">SoilSense</span>
+          </div>
+          <p class="mt-3 text-sm font-medium text-stone-400">हर छोटे किसान के लिए किफायती स्मार्ट खेती</p>
+          <p class="mt-1 text-xs text-stone-500">पायलट शुरुआत: मेरठ (उत्तर प्रदेश) के आस-पास के गांव</p>
+        </div>
+
+        <div>
+          <h3 class="text-sm font-extrabold text-white">संस्थापक व संपर्क</h3>
+          <ul class="mt-3 space-y-2.5 text-sm">
+            <li class="flex items-center gap-2 text-stone-300">
+              <i data-lucide="user" class="h-4 w-4 text-leaf-500"></i>
+              <span>संस्थापक: <strong class="text-white">आरव हरित</strong></span>
+            </li>
+            <li>
+              <a href="tel:+919870885816" class="inline-flex items-center gap-2 text-stone-300 transition hover:text-white">
+                <i data-lucide="phone" class="h-4 w-4 text-leaf-500"></i>
+                <span>फोन / व्हाट्सऐप: <span class="brand-word font-semibold">+91 9870885816</span></span>
+              </a>
+            </li>
+            <li>
+              <a href="https://wa.me/919870885816" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-leaf-400 transition hover:text-leaf-300">
+                <i data-lucide="message-circle" class="h-4 w-4"></i>
+                <span>सीधे व्हाट्सऐप पर जुड़ें</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="text-sm font-extrabold text-white">सोशल मीडिया</h3>
+          <div class="mt-3 flex flex-wrap gap-2.5">
+            <a href="https://instagram.com/soilsense22" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-xl border border-stone-700 bg-stone-800 px-3.5 py-2 text-xs font-bold text-white transition hover:border-leaf-500 hover:bg-stone-700">
+              <i data-lucide="instagram" class="h-4 w-4 text-pink-400"></i>
+              <span>इंस्टाग्राम (<span class="brand-word">@soilsense22</span>)</span>
+            </a>
+
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-10 border-t border-stone-800 pt-6 text-center text-xs text-stone-500">
+        © 2026 <span class="brand-word font-bold text-stone-300">SoilSense</span> • संस्थापक: आरव हरित • मेरठ, उत्तर प्रदेश
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const EMAILJS_CONFIG = {
+      publicKey: 'Wy_6NBcVTq1QDa947',
+      serviceId: 'service_p1y49uk',
+      templateId: 'template_rr309f7',
+    };
+
+    const CROP_DATA = {
+      wheat: {
+        name: 'गेहूं',
+        genitive: 'गेहूं के खेत',
+        minOptimal: 40,
+        maxOptimal: 65,
+        dryDuration: '1.5 घंटे हल्की सिंचाई',
+      },
+      sugarcane: {
+        name: 'गन्ना',
+        genitive: 'गन्ने के खेत',
+        minOptimal: 45,
+        maxOptimal: 70,
+        dryDuration: '2 घंटे हल्की सिंचाई',
+      },
+      paddy: {
+        name: 'धान',
+        genitive: 'धान के खेत',
+        minOptimal: 65,
+        maxOptimal: 85,
+        dryDuration: '2.5 घंटे सिंचाई',
+      },
+      vegetables: {
+        name: 'सब्ज़ियां',
+        genitive: 'सब्ज़ियों के खेत',
+        minOptimal: 45,
+        maxOptimal: 68,
+        dryDuration: '1 घंटा हल्की सिंचाई',
+      }
+    };
+
+    const SOIL_MODIFIERS = {
+      'दोमट मिट्टी': {
+        minDelta: 0,
+        maxDelta: 0,
+        note: 'दोमट मिट्टी संतुलित नमी बनाए रखती है।'
+      },
+      'चिकनी मिट्टी': {
+        minDelta: -5,
+        maxDelta: -3,
+        note: 'चिकनी मिट्टी ज़्यादा समय नमी रखती है, इसलिए जलभराव से बचाना ज़रूरी है।'
+      },
+      'बलुई मिट्टी': {
+        minDelta: 5,
+        maxDelta: 3,
+        note: 'बलुई मिट्टी जल्दी सूखती है, इसलिए थोड़ा पहले हल्की सिंचाई ज़रूरी है।'
+      }
+    };
+
+    const state = {
+      crop: 'sugarcane',
+      moisture: 22,
+      soilType: 'दोमट मिट्टी',
+      channel: 'sms',
+      feedbackList: []
+    };
+
+    // Elements
+    const cropButtons = document.querySelectorAll('.crop-btn');
+    const presetButtons = document.querySelectorAll('.preset-btn');
+    const soilSelect = document.getElementById('soil-type');
+    const moistureSlider = document.getElementById('moisture-slider');
+    const moistureValue = document.getElementById('moisture-value');
+    const statusBadge = document.getElementById('sensor-status-badge');
+    const waterSavedEl = document.getElementById('water-saved');
+    const costSavedEl = document.getElementById('cost-saved');
+    const adviceEl = document.getElementById('irrigation-advice');
+    const smsPreviewEl = document.getElementById('sms-preview-text');
+    const smsSoilTagEl = document.getElementById('sms-soil-tag');
+    const smsBubbleEl = document.getElementById('sms-bubble');
+    const channelSmsBtn = document.getElementById('channel-sms');
+    const channelWaBtn = document.getElementById('channel-whatsapp');
+    const phoneAppHeader = document.getElementById('phone-app-header');
+    const phoneChannelLabel = document.getElementById('phone-channel-label');
+    const sendTestBtn = document.getElementById('send-test-btn');
+    const deliveryFeedback = document.getElementById('delivery-feedback');
+    const deliveryFeedbackText = document.getElementById('delivery-feedback-text');
+    const feedbackForm = document.getElementById('feedback-form');
+    const fbConfirmation = document.getElementById('fb-confirmation');
+    const fbListWrapper = document.getElementById('fb-list-wrapper');
+    const fbList = document.getElementById('fb-list');
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    const toastEl = document.getElementById('toast');
+    const toastTextEl = document.getElementById('toast-text');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastTextEl.textContent = msg;
+      toastEl.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add('hidden');
+      }, 3500);
+    }
+
+    function updateSimulator() {
+      const crop = CROP_DATA[state.crop];
+      const soilMod = SOIL_MODIFIERS[state.soilType] || SOIL_MODIFIERS['दोमट मिट्टी'];
+      const effectiveMin = Math.max(10, crop.minOptimal + soilMod.minDelta);
+      const effectiveMax = Math.min(95, crop.maxOptimal + soilMod.maxDelta);
+      const m = Number(state.moisture);
+
+      moistureValue.textContent = m + '%';
+      moistureSlider.value = m;
+
+      // Update crop button styles
+      cropButtons.forEach((btn) => {
+        const active = btn.dataset.crop === state.crop;
+        btn.classList.toggle('border-leaf-700', active);
+        btn.classList.toggle('bg-leaf-50', active);
+        btn.classList.toggle('text-leaf-900', active);
+        btn.classList.toggle('border-stone-200', !active);
+        btn.classList.toggle('bg-white', !active);
+        btn.classList.toggle('text-stone-700', !active);
+      });
+
+      // Compute sensor state dynamically using crop + soil type thresholds
+      let statusText = '';
+      let badgeClasses = '';
+      let adviceText = '';
+      let smsMsg = '';
+      let waterSaved = '';
+      let costSaved = '';
+
+      if (m < effectiveMin) {
+        statusText = 'बहुत कम नमी';
+        badgeClasses = 'bg-red-100 text-red-800';
+        adviceText = `${state.soilType} में ${crop.name} की जड़ों को अभी पानी की ज़रूरत है (न्यूनतम सीमा ${effectiveMin}%)। आज शाम ${crop.dryDuration} करें। ${soilMod.note}`;
+        smsMsg = `SoilSense अलर्ट: आपकी ${state.soilType} वाले ${crop.genitive} में नमी ${m}% है (सीमा ${effectiveMin}% से कम)। आज शाम ${crop.dryDuration} करें।`;
+        waterSaved = '~25% पानी बचत';
+        costSaved = '~₹1,200 – ₹1,600';
+      } else if (m <= effectiveMax) {
+        statusText = 'सही नमी';
+        badgeClasses = 'bg-leaf-100 text-leaf-800';
+        adviceText = `${state.soilType} में ${crop.name} के लिए मिट्टी की नमी बिल्कुल सही (${effectiveMin}%–${effectiveMax}%) है। अभी सिंचाई की ज़रूरत नहीं है। ${soilMod.note}`;
+        smsMsg = `SoilSense अलर्ट: आपकी ${state.soilType} वाले ${crop.genitive} में नमी ${m}% है (सही स्तर)। आज सिंचाई न करें — पानी व डीज़ल बचाएं।`;
+        waterSaved = '~35% पानी बचत';
+        costSaved = '~₹1,500 – ₹2,000';
+      } else {
+        statusText = 'ज़्यादा पानी';
+        badgeClasses = 'bg-sky-100 text-sky-800';
+        adviceText = `${state.soilType} में ${crop.name} के लिए नमी ${effectiveMax}% से अधिक है। सिंचाई तुरंत रोकें और जल निकासी जांचें। ${soilMod.note}`;
+        smsMsg = `SoilSense अलर्ट: आपकी ${state.soilType} वाले ${crop.genitive} में नमी ${m}% (ज़्यादा पानी) है। सिंचाई रोकें और जल निकासी जांचें।`;
+        waterSaved = '~40% पानी बचत';
+        costSaved = '~₹1,600 – ₹2,200';
+      }
+
+      statusBadge.textContent = statusText;
+      statusBadge.className = `mt-1.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold ${badgeClasses}`;
+      waterSavedEl.textContent = waterSaved;
+      costSavedEl.textContent = costSaved;
+      adviceEl.textContent = adviceText;
+      smsPreviewEl.textContent = smsMsg;
+      smsSoilTagEl.textContent = `मिट्टी: ${state.soilType}`;
+
+      // Channel styling
+      if (state.channel === 'whatsapp') {
+        phoneAppHeader.className = 'flex items-center justify-between bg-[#075e54] px-3.5 py-2.5 text-white';
+        phoneChannelLabel.textContent = 'व्हाट्सऐप अलर्ट सेवा';
+        channelWaBtn.className = 'rounded-lg bg-white px-3.5 py-2 text-xs font-bold text-stone-900 shadow-sm';
+        channelSmsBtn.className = 'rounded-lg px-3.5 py-2 text-xs font-bold text-stone-600 hover:text-stone-900';
+      } else {
+        phoneAppHeader.className = 'flex items-center justify-between bg-leaf-800 px-3.5 py-2.5 text-white';
+        phoneChannelLabel.textContent = 'एसएमएस अलर्ट सेवा';
+        channelSmsBtn.className = 'rounded-lg bg-white px-3.5 py-2 text-xs font-bold text-stone-900 shadow-sm';
+        channelWaBtn.className = 'rounded-lg px-3.5 py-2 text-xs font-bold text-stone-600 hover:text-stone-900';
+      }
+
+      // Trigger subtle pop animation on message update
+      smsBubbleEl.classList.remove('animate-pop');
+      void smsBubbleEl.offsetWidth;
+      smsBubbleEl.classList.add('animate-pop');
+    }
+
+    // Event Listeners
+    cropButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.crop = btn.dataset.crop;
+        updateSimulator();
+      });
+    });
+
+    presetButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.moisture = Number(btn.dataset.preset);
+        updateSimulator();
+      });
+    });
+
+    moistureSlider.addEventListener('input', (e) => {
+      state.moisture = Number(e.target.value);
+      updateSimulator();
+    });
+
+    soilSelect.addEventListener('change', (e) => {
+      state.soilType = e.target.value;
+      updateSimulator();
+    });
+
+    channelSmsBtn.addEventListener('click', () => {
+      state.channel = 'sms';
+      updateSimulator();
+    });
+
+    channelWaBtn.addEventListener('click', () => {
+      state.channel = 'whatsapp';
+      updateSimulator();
+    });
+
+    sendTestBtn.addEventListener('click', () => {
+      const channelName = state.channel === 'whatsapp' ? 'व्हाट्सऐप' : 'एसएमएस';
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' });
+      deliveryFeedback.classList.remove('hidden');
+      deliveryFeedbackText.textContent = `टेस्ट ${channelName} अलर्ट सफलतापूर्वक भेजा गया (${timeStr}) — किसान के फोन स्क्रीन पर संदेश देखें।`;
+      showToast(`टेस्ट ${channelName} अलर्ट सिम्युलेशन पूरा हुआ!`);
+    });
+
+    // Feedback Form
+    feedbackForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('fb-name').value.trim();
+      const village = document.getElementById('fb-village').value.trim();
+      const suggestion = document.getElementById('fb-suggestion').value.trim();
+      const website = document.getElementById('fb-website').value.trim();
+      if (website) return;
+      if (!name || !village || !suggestion) return;
+
+      const submitButton = feedbackForm.querySelector('button[type="submit"]');
+      submitButton.disabled = true;
+      submitButton.classList.add('cursor-not-allowed', 'opacity-70');
+
+      try {
+        if (!window.emailjs) {
+          throw new Error('EmailJS load नहीं हुआ। इंटरनेट कनेक्शन जांचकर दोबारा कोशिश करें।');
+        }
+        if (Object.values(EMAILJS_CONFIG).some((value) => value.startsWith('YOUR_'))) {
+          throw new Error('EmailJS की Public Key, Service ID और Template ID सेट करें।');
+        }
+
+        await emailjs.send(
+          EMAILJS_CONFIG.serviceId,
+          EMAILJS_CONFIG.templateId,
+          { name, village, suggestion },
+          { publicKey: EMAILJS_CONFIG.publicKey }
+        );
+
+        state.feedbackList.unshift({ name, village, suggestion });
+        fbConfirmation.classList.remove('hidden');
+        fbListWrapper.classList.remove('hidden');
+
+        fbList.innerHTML = '';
+        state.feedbackList.forEach((item) => {
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border border-stone-200 bg-stone-50 p-3 text-xs';
+          const title = document.createElement('p');
+          title.className = 'font-bold text-stone-900';
+          title.textContent = `${item.name} • ${item.village}`;
+          const body = document.createElement('p');
+          body.className = 'mt-1 text-stone-700';
+          body.textContent = item.suggestion;
+          card.appendChild(title);
+          card.appendChild(body);
+          fbList.appendChild(card);
+        });
+
+        feedbackForm.reset();
+        showToast('आपका फीडबैक ईमेल पर भेज दिया गया!');
+      } catch (error) {
+        showToast(error.message || 'फीडबैक भेजने में समस्या हुई।');
+      } finally {
+        submitButton.disabled = false;
+        submitButton.classList.remove('cursor-not-allowed', 'opacity-70');
+      }
+    });
+
+    // Mobile Menu
+    mobileMenuBtn.addEventListener('click', () => {
+      const isHidden = mobileMenu.classList.toggle('hidden');
+      mobileMenuBtn.setAttribute('aria-expanded', String(!isHidden));
+    });
+
+    document.querySelectorAll('.mobile-nav-link').forEach((link) => {
+      link.addEventListener('click', () => {
+        mobileMenu.classList.add('hidden');
+        mobileMenuBtn.setAttribute('aria-expanded', 'false');
+      });
+    });
+
+
+
+    // Init
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.emailjs && !EMAILJS_CONFIG.publicKey.startsWith('YOUR_')) {
+        emailjs.init({ publicKey: EMAILJS_CONFIG.publicKey });
+      }
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+      updateSimulator();
+    });
+  </script>
+</body>
+</html>
