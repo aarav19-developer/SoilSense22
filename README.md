@@ -10,6 +10,7 @@ SoilSense is a responsive Hindi-language landing page and interactive demo for a
 - Interactive demo with crop, soil type, and moisture controls.
 - Simulated SMS/WhatsApp alert preview; the “send test” action is only a demo.
 - Feedback form that sends submissions to the configured email through EmailJS.
+- Failed submissions are preserved in browser local storage so they are not lost on refresh.
 - Hindi content with responsive styling and icons.
 
 ## Project files
