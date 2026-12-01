@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SoilSense 3D — Interactive Tinkercad-Style IoT Prototype</title>
+  <link rel="icon" type="image/jpeg" href="./images/s1.jpeg" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+    body { font-family: 'Inter', sans-serif; background: #0f172a; color: #f8fafc; overflow-x: hidden; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    #canvas-wrap { position: relative; width: 100%; height: 100%; min-height: 430px; background: radial-gradient(circle at 50% 35%, #1e293b 0%, #0b1120 100%); }
+    canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+    canvas:active { cursor: grabbing; }
+    input[type="range"].moisture-range {
+      -webkit-appearance: none; appearance: none; height: 10px; border-radius: 999px;
+      background: linear-gradient(90deg, #ef4444 0%, #f59e0b 32%, #22c55e 55%, #0ea5e9 85%, #2563eb 100%);
+      outline: none;
+    }
+    input[type="range"].moisture-range::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%;
+      background: #ffffff; border: 3px solid #16a34a; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+    input[type="range"].moisture-range::-moz-range-thumb {
+      width: 20px; height: 20px; border-radius: 50%;
+      background: #ffffff; border: 3px solid #16a34a; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Tinkercad-style Toolbar -->
+  <header class="border-b border-slate-800 bg-slate-900/95 px-4 py-2.5">
+    <div class="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <img src="./images/s1.jpeg" alt="SoilSense logo" class="h-11 w-auto max-w-36 rounded-lg bg-white object-contain p-1" />
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm font-extrabold tracking-tight text-white sm:text-base">SoilSense 3D Circuit Lab</h1>
+            <span class="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-bold text-emerald-300 border border-emerald-500/30">MVP V1 Prototype</span>
+          </div>
+          <p class="text-xs text-slate-400">ESP8266 + Capacitive Moisture Sensor + SIM800L GSM • Drag to rotate, scroll to zoom</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-sim" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow transition hover:bg-emerald-500">
+          <i data-lucide="play" class="h-3.5 w-3.5"></i>
+          <span id="sim-btn-text">Simulation Running</span>
+        </button>
+        <button id="btn-enclosure" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700">
+          <i data-lucide="box" class="h-3.5 w-3.5 text-sky-400"></i>
+          <span id="enc-btn-text">Show Casing</span>
+        </button>
+        <button id="btn-v2" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700">
+          <i data-lucide="layers" class="h-3.5 w-3.5 text-amber-400"></i>
+          <span id="v2-btn-text">V2 NPK (Planned)</span>
+        </button>
+        <button id="btn-autorotate" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700">
+          <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i>
+          <span>Auto-Orbit</span>
+        </button>
+        <button id="btn-labels" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/60 bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/25">
+          <i data-lucide="tag" class="h-3.5 w-3.5"></i>
+          <span id="labels-btn-text">Labels: ON</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="mx-auto grid w-full max-w-[1600px] flex-1 grid-cols-1 lg:grid-cols-12">
+
+    <!-- 3D Viewport (Left/Center) -->
+    <div class="relative flex flex-col lg:col-span-8 border-b lg:border-b-0 lg:border-r border-slate-800">
+      <div id="canvas-wrap" class="flex-1 min-h-[440px] lg:min-h-[640px]">
+        <!-- 3D Projected Labels Layer -->
+        <div id="labels-layer" class="pointer-events-none absolute inset-0 z-10 overflow-hidden"></div>
+        <!-- Camera Presets Overlay -->
+        <div class="pointer-events-auto absolute left-3 top-3 z-10 flex flex-wrap gap-1.5">
+          <button type="button" data-cam="iso" class="cam-btn rounded-lg bg-slate-900/85 border border-slate-700 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-800">Isometric</button>
+          <button type="button" data-cam="top" class="cam-btn rounded-lg bg-slate-900/85 border border-slate-700 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-800">Top Wiring</button>
+          <button type="button" data-cam="probe" class="cam-btn rounded-lg bg-slate-900/85 border border-slate-700 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-800">Soil Probe</button>
+          <button type="button" data-cam="mcu" class="cam-btn rounded-lg bg-slate-900/85 border border-slate-700 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-800">ESP8266 + GSM</button>
+        </div>
+
+        <!-- Component Inspector Pill -->
+        <div id="inspector-card" class="pointer-events-auto absolute bottom-3 left-3 right-3 sm:right-auto sm:max-w-sm z-10 rounded-xl border border-slate-700/90 bg-slate-900/90 p-3 backdrop-blur">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Selected Component</p>
+              <h2 id="comp-title" class="text-sm font-bold text-white">ESP8266 NodeMCU v1.0</h2>
+            </div>
+            <span id="comp-cost" class="rounded-md bg-slate-800 px-2 py-0.5 text-xs font-bold text-amber-300">~₹320</span>
+          </div>
+          <p id="comp-desc" class="mt-1 text-xs leading-relaxed text-slate-300">Main microcontroller reading analog moisture (Pin A0) and triggering SMS alerts via UART (D1/D2) to SIM800L.</p>
+          <p id="comp-pins" class="mt-1.5 mono text-[11px] text-sky-300">Pins: A0 ← Probe | 3V3/GND | D1/D2 ↔ SIM800L</p>
+        </div>
+
+        <!-- Live Soil Readout Badge -->
+        <div class="pointer-events-none absolute right-3 top-3 z-10 rounded-xl border border-slate-700/90 bg-slate-900/90 px-3 py-2 text-right backdrop-blur">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Live Sensor A0</p>
+          <p id="hud-moisture" class="text-xl font-extrabold text-red-400">22%</p>
+          <p id="hud-status" class="text-[11px] font-semibold text-slate-300">Dry — Irrigation Needed</p>
+        </div>
+      </div>
+
+      <!-- Component Selector Bar -->
+      <div class="border-t border-slate-800 bg-slate-900/95 px-3 py-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">Parts:</span>
+          <button type="button" data-part="esp" class="part-btn rounded-lg border border-emerald-500/60 bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-200">ESP8266 MCU</button>
+          <button type="button" data-part="probe" class="part-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-300 hover:bg-slate-700">Moisture Probe</button>
+          <button type="button" data-part="gsm" class="part-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-300 hover:bg-slate-700">SIM800L GSM</button>
+          <button type="button" data-part="battery" class="part-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-300 hover:bg-slate-700">Li-ion + Solar</button>
+          <button type="button" data-part="soil" class="part-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-300 hover:bg-slate-700">Field Soil Block</button>
+          <button type="button" data-part="npk" class="part-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:bg-slate-700">V2 NPK (₹7,000)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Control & Live Proof Panel -->
+    <aside class="flex flex-col gap-4 bg-slate-950 p-4 lg:col-span-4 overflow-y-auto">
+
+      <!-- Moisture & Crop Simulator -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">1. Field Test Controls</h3>
+          <span id="crop-badge" class="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">गन्ना (Sugarcane)</span>
+        </div>
+
+        <div class="mt-3 grid grid-cols-3 gap-2">
+          <button type="button" data-crop="wheat" class="crop-sel rounded-lg border border-slate-700 bg-slate-800 py-1.5 text-xs font-semibold text-slate-300 hover:border-emerald-500">🌾 गेहूं</button>
+          <button type="button" data-crop="sugarcane" class="crop-sel rounded-lg border border-emerald-500 bg-emerald-500/20 py-1.5 text-xs font-bold text-emerald-200">🎋 गन्ना</button>
+          <button type="button" data-crop="paddy" class="crop-sel rounded-lg border border-slate-700 bg-slate-800 py-1.5 text-xs font-semibold text-slate-300 hover:border-emerald-500">🌱 धान</button>
+        </div>
+
+        <div class="mt-4">
+          <div class="flex items-center justify-between text-xs font-semibold">
+            <label for="moisture-input" class="text-slate-300">Soil Moisture Level</label>
+            <span id="moisture-readout" class="font-extrabold text-emerald-400">22%</span>
+          </div>
+          <input id="moisture-input" type="range" min="0" max="100" value="22" class="moisture-range mt-2 w-full" />
+          <div class="mt-2 flex gap-2">
+            <button type="button" data-preset="18" class="preset-m flex-1 rounded-lg bg-red-500/15 border border-red-500/30 py-1 text-[11px] font-bold text-red-300 hover:bg-red-500/25">Dry (18%)</button>
+            <button type="button" data-preset="56" class="preset-m flex-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 py-1 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/25">Optimal (56%)</button>
+            <button type="button" data-preset="88" class="preset-m flex-1 rounded-lg bg-sky-500/15 border border-sky-500/30 py-1 text-[11px] font-bold text-sky-300 hover:bg-sky-500/25">Wet (88%)</button>
+          </div>
+        </div>
+
+        <button id="btn-trigger-sms" type="button" class="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white shadow transition hover:bg-emerald-500 active:scale-[0.99]">
+          <i data-lucide="send" class="h-4 w-4"></i>
+          <span>Trigger Live Hardware SMS Pulse</span>
+        </button>
+      </div>
+
+      <!-- Farmer Feature-Phone SMS Preview -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="text-sm font-bold text-white">2. Farmer Phone SMS Output</h3>
+          <span class="text-[11px] font-semibold text-slate-400">No App Needed</span>
+        </div>
+        <div class="rounded-xl border border-slate-700 bg-slate-950 p-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-1.5 text-[10px] text-slate-400">
+            <span>Sender: <strong class="text-emerald-400">SoilSense</strong></span>
+            <span id="sms-time">Just now</span>
+          </div>
+          <p id="sms-body" class="mt-2 text-xs leading-relaxed text-slate-100 font-medium"></p>
+        </div>
+      </div>
+
+      <!-- Tinkercad-style Serial Monitor & BOM -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-bold text-white">3. ESP8266 Serial Monitor</h3>
+          <span class="mono text-[10px] text-emerald-400">9600 baud</span>
+        </div>
+        <div id="serial-log" class="mono h-32 overflow-y-auto rounded-xl border border-slate-800 bg-black/80 p-2.5 text-[11px] leading-relaxed text-emerald-300 space-y-1"></div>
+
+        <div class="mt-3 flex items-center justify-between border-t border-slate-800 pt-3 text-xs">
+          <span class="text-slate-400">V1 Hardware BOM Estimate:</span>
+          <span class="font-extrabold text-white">~₹2,000 / unit <span class="text-emerald-400 font-semibold">(₹500/season rent)</span></span>
+        </div>
+      </div>
+
+    </aside>
+  </div>
+
+  <script>
+    // ---------- Data & State ----------
+    const PARTS = {
+      esp: {
+        title: 'ESP8266 NodeMCU v1.0',
+        cost: '~₹320',
+        desc: 'Main microcontroller reading analog soil moisture (Pin A0) and sending AT commands over UART (D1/D2) to the GSM module.',
+        pins: 'Pins: A0 ← Sensor | 3V3 / GND | D1(TX), D2(RX) ↔ SIM800L',
+        cam: { theta: 0.7, phi: 0.9, dist: 9, target: [-1.2, 1.0, 0] }
+      },
+      probe: {
+        title: 'Capacitive Soil Moisture Probe v1.2',
+        cost: '~₹180',
+        desc: 'Corrosion-resistant capacitive sensor inserted into crop root zone. Outputs analog voltage proportional to soil moisture.',
+        pins: 'Pins: VCC → 3V3 | GND → GND | AOUT → ESP8266 A0',
+        cam: { theta: 0.5, phi: 1.05, dist: 7.5, target: [3.2, 0.8, 0.2] }
+      },
+      gsm: {
+        title: 'SIM800L GSM + Antenna',
+        cost: '~₹450',
+        desc: '2G cellular module that delivers Hindi SMS alerts directly to a farmer’s basic feature phone without internet or smartphone apps.',
+        pins: 'Pins: VCC → 4.0V Battery | GND | TX/RX ↔ ESP8266 D1/D2',
+        cam: { theta: -0.6, phi: 0.9, dist: 8.5, target: [-1.2, 1.0, 2.1] }
+      },
+      battery: {
+        title: '18650 Li-ion Pack + Solar Charger',
+        cost: '~₹550',
+        desc: 'Rechargeable field power unit with TP4056 solar charging, keeping the sensor running through a full crop season.',
+        pins: 'Output: 3.7V–4.2V Regulated + Micro-USB / Solar Input',
+        cam: { theta: 1.4, phi: 0.95, dist: 9.5, target: [-3.4, 0.8, -1.2] }
+      },
+      soil: {
+        title: 'Meerut Field Soil Test Block',
+        cost: 'Pilot Site',
+        desc: 'Simulated root-zone soil block. Color and surface sheen update dynamically from dry cracked earth (0%) to waterlogged soil (100%).',
+        pins: 'Probe Depth: 10–15 cm near crop root zone',
+        cam: { theta: 0.5, phi: 1.0, dist: 8.5, target: [3.2, 0.6, 0.2] }
+      },
+      npk: {
+        title: 'V2 NPK Nutrient Sensor (Planned)',
+        cost: '~₹7,000',
+        desc: 'Honest V1 Limitation: Excluded from Version 1 to keep unit cost ~₹2,000. Planned for Version 2 after cost optimization.',
+        pins: 'Planned Interface: RS485 → MAX485 → ESP8266',
+        cam: { theta: 0.8, phi: 0.85, dist: 12, target: [0.5, 0.8, 0.5] }
+      }
+    };
+
+    const CROPS = {
+      wheat: { name: 'गेहूं (Wheat)', genitive: 'गेहूं के खेत', min: 40, max: 65, dur: '1.5 घंटे हल्की सिंचाई' },
+      sugarcane: { name: 'गन्ना (Sugarcane)', genitive: 'गन्ने के खेत', min: 45, max: 70, dur: '2 घंटे हल्की सिंचाई' },
+      paddy: { name: 'धान (Paddy)', genitive: 'धान के खेत', min: 65, max: 85, dur: '2.5 घंटे सिंचाई' }
+    };
+
+    const state = {
+      moisture: 22,
+      crop: 'sugarcane',
+      simRunning: true,
+      showCasing: false,
+      showV2: false,
+      autoRotate: false,
+      showLabels: true,
+      selectedPart: 'esp',
+      pulseActive: false,
+      pulseProgress: 0
+    };
+
+    // ---------- Three.js Scene Setup ----------
+    const wrap = document.getElementById('canvas-wrap');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b1120);
+    scene.fog = new THREE.Fog(0x0b1120, 22, 50);
+
+    const camera = new THREE.PerspectiveCamera(45, wrap.clientWidth / wrap.clientHeight, 0.1, 100);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    wrap.appendChild(renderer.domElement);
+
+    // Lights
+    scene.add(new THREE.AmbientLight(0xdbeafe, 0.7));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.0);
+    dirLight.position.set(8, 14, 10);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(1024, 1024);
+    scene.add(dirLight);
+    const fillLight = new THREE.DirectionalLight(0x38bdf8, 0.35);
+    fillLight.position.set(-8, 6, -6);
+    scene.add(fillLight);
+
+    // Tinkercad-style Workplane Grid
+    const planeGeo = new THREE.PlaneGeometry(30, 30);
+    const planeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.95, metalness: 0.05 });
+    const workplane = new THREE.Mesh(planeGeo, planeMat);
+    workplane.rotation.x = -Math.PI / 2;
+    workplane.receiveShadow = true;
+    scene.add(workplane);
+
+    const grid = new THREE.GridHelper(24, 24, 0x0284c7, 0x1e293b);
+    grid.position.y = 0.01;
+    scene.add(grid);
+
+    // Interactive Clickables Registry
+    const clickableMeshes = [];
+    function tagPart(group, partId) {
+      group.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.userData.partId = partId;
+          clickableMeshes.push(obj);
+        }
+      });
+    }
+
+    // Helper: Box Mesh
+    function makeBox(w, h, d, color, metal = 0.1, rough = 0.6) {
+      const m = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: rough })
+      );
+      m.castShadow = true;
+      m.receiveShadow = true;
+      return m;
+    }
+
+    // 1. ESP8266 NodeMCU Group
+    const espGroup = new THREE.Group();
+    espGroup.position.set(-1.3, 0.25, -0.4);
+    const espPcb = makeBox(2.4, 0.12, 1.3, 0x1e293b, 0.2, 0.5);
+    espGroup.add(espPcb);
+    const espShield = makeBox(0.85, 0.14, 0.78, 0xcbd5e1, 0.85, 0.25);
+    espShield.position.set(0.45, 0.13, 0);
+    espGroup.add(espShield);
+    const usbPort = makeBox(0.32, 0.14, 0.42, 0x94a3b8, 0.85, 0.3);
+    usbPort.position.set(-1.12, 0.13, 0);
+    espGroup.add(usbPort);
+    // Header pins
+    for (let i = -5; i <= 5; i++) {
+      const p1 = makeBox(0.06, 0.18, 0.06, 0xfbbf24, 0.9, 0.2);
+      p1.position.set(i * 0.18, -0.08, 0.54);
+      espGroup.add(p1);
+      const p2 = p1.clone();
+      p2.position.z = -0.54;
+      espGroup.add(p2);
+    }
+    // Status LED
+    const espLedMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.5 });
+    const espLed = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 12), espLedMat);
+    espLed.position.set(-0.6, 0.12, 0.35);
+    espGroup.add(espLed);
+    tagPart(espGroup, 'esp');
+    scene.add(espGroup);
+
+    // 2. SIM800L GSM Module Group
+    const gsmGroup = new THREE.Group();
+    gsmGroup.position.set(-1.3, 0.25, 2.0);
+    const gsmPcb = makeBox(1.5, 0.12, 1.3, 0x991b1b, 0.2, 0.5);
+    gsmGroup.add(gsmPcb);
+    const simChip = makeBox(0.6, 0.12, 0.6, 0x334155, 0.6, 0.35);
+    simChip.position.set(0, 0.12, 0);
+    gsmGroup.add(simChip);
+    // Helical Antenna
+    const antBase = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.85, 12), new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.9, roughness: 0.2 }));
+    antBase.position.set(0.55, 0.45, -0.4);
+    gsmGroup.add(antBase);
+    const gsmLedMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 1.2 });
+    const gsmLed = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), gsmLedMat);
+    gsmLed.position.set(-0.48, 0.11, 0.42);
+    gsmGroup.add(gsmLed);
+    // Signal Ring (for SMS pulse animation)
+    const sigRingGeo = new THREE.RingGeometry(0.15, 0.22, 32);
+    const sigRingMat = new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0 });
+    const sigRing = new THREE.Mesh(sigRingGeo, sigRingMat);
+    sigRing.rotation.x = Math.PI / 2;
+    sigRing.position.set(0.55, 0.92, -0.4);
+    gsmGroup.add(sigRing);
+    tagPart(gsmGroup, 'gsm');
+    scene.add(gsmGroup);
+
+    // 3. Battery + Solar Pack
+    const batGroup = new THREE.Group();
+    batGroup.position.set(-3.6, 0.32, 0.6);
+    const batPack = makeBox(1.1, 0.52, 2.1, 0x1d4ed8, 0.2, 0.4);
+    batGroup.add(batPack);
+    const solarPanel = makeBox(1.2, 0.08, 1.7, 0x0f172a, 0.5, 0.2);
+    solarPanel.position.set(0, 0.33, 0);
+    solarPanel.rotation.z = -0.15;
+    batGroup.add(solarPanel);
+    tagPart(batGroup, 'battery');
+    scene.add(batGroup);
+
+    // 4. Field Soil Block & Crop
+    const soilGroup = new THREE.Group();
+    soilGroup.position.set(3.2, 0.55, 0.2);
+    const soilMat = new THREE.MeshStandardMaterial({ color: 0x855836, roughness: 0.95, metalness: 0.02 });
+    const soilBlock = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 2.6), soilMat);
+    soilBlock.castShadow = true;
+    soilBlock.receiveShadow = true;
+    soilGroup.add(soilBlock);
+    // Pot rim
+    const potRim = makeBox(2.8, 0.14, 2.8, 0x475569, 0.2, 0.7);
+    potRim.position.y = -0.5;
+    soilGroup.add(potRim);
+    // Little green sprout
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.85, 8), new THREE.MeshStandardMaterial({ color: 0x16a34a }));
+    stem.position.set(-0.55, 0.9, -0.45);
+    soilGroup.add(stem);
+    const leaf1 = makeBox(0.45, 0.05, 0.18, 0x22c55e);
+    leaf1.position.set(-0.35, 1.18, -0.45);
+    leaf1.rotation.z = 0.35;
+    soilGroup.add(leaf1);
+    const leaf2 = makeBox(0.45, 0.05, 0.18, 0x22c55e);
+    leaf2.position.set(-0.75, 1.12, -0.45);
+    leaf2.rotation.z = -0.35;
+    soilGroup.add(leaf2);
+    tagPart(soilGroup, 'soil');
+    scene.add(soilGroup);
+
+    // 5. Capacitive Soil Moisture Probe (inserted into soil)
+    const probeGroup = new THREE.Group();
+    probeGroup.position.set(3.2, 1.35, 0.2);
+    const probeBlade = makeBox(0.38, 1.5, 0.06, 0x0f172a, 0.3, 0.4);
+    probeGroup.add(probeBlade);
+    const probeGold = makeBox(0.28, 0.9, 0.07, 0xfbbf24, 0.85, 0.25);
+    probeGold.position.y = -0.22;
+    probeGroup.add(probeGold);
+    const probeHead = makeBox(0.5, 0.32, 0.14, 0x1e293b, 0.3, 0.4);
+    probeHead.position.y = 0.82;
+    probeGroup.add(probeHead);
+    tagPart(probeGroup, 'probe');
+    scene.add(probeGroup);
+
+    // 6. Weatherproof Enclosure (Translucent Casing)
+    const casingGroup = new THREE.Group();
+    const casingMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.22, roughness: 0.2, metalness: 0.1 });
+    const casingBox = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.5, 4.4), casingMat);
+    casingBox.position.set(-2.1, 0.78, 0.75);
+    casingGroup.add(casingBox);
+    casingGroup.visible = false;
+    scene.add(casingGroup);
+
+    // 7. V2 Planned NPK Sensor (Ghost/Amber)
+    const npkGroup = new THREE.Group();
+    npkGroup.position.set(3.9, 1.25, -0.55);
+    const npkBody = new THREE.Mesh(
+      new THREE.BoxGeometry(0.45, 1.3, 0.18),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.72, roughness: 0.3 })
+    );
+    npkGroup.add(npkBody);
+    for (let p = -1; p <= 1; p++) {
+      const prong = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.025, 0.025, 0.65, 8),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9 })
+      );
+      prong.position.set(p * 0.12, -0.85, 0);
+      npkGroup.add(prong);
+    }
+    npkGroup.visible = false;
+    tagPart(npkGroup, 'npk');
+    scene.add(npkGroup);
+
+    // 8. 3D Jumper Wires
+    function makeWire(points, color) {
+      const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+      const geo = new THREE.TubeGeometry(curve, 24, 0.032, 8, false);
+      const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.4 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      scene.add(mesh);
+      return curve;
+    }
+
+    const signalCurve = makeWire([[3.2, 2.15, 0.2], [1.8, 2.35, 0.2], [0.5, 1.1, 0.1], [-0.4, 0.35, 0.12]], 0xfacc15); // Yellow A0
+    makeWire([[3.08, 2.15, 0.2], [1.6, 2.1, 0.4], [-0.4, 0.35, 0.18]], 0xef4444); // Red 3V3
+    makeWire([[3.32, 2.15, 0.2], [1.6, 1.9, -0.1], [-0.4, 0.35, -0.2]], 0x1e293b); // Black GND
+    const uartCurve = makeWire([[-1.0, 0.35, 0.18], [-0.9, 0.7, 0.8], [-1.0, 0.35, 1.4]], 0x38bdf8); // Blue UART
+    makeWire([[-3.05, 0.45, 0.3], [-2.5, 0.55, 0.1], [-2.1, 0.35, -0.1]], 0xef4444); // Bat->ESP Red
+    makeWire([[-3.05, 0.45, 1.2], [-2.4, 0.5, 1.6], [-2.0, 0.35, 1.8]], 0xef4444); // Bat->GSM Red
+
+    // Data Packet Sphere (animates along wires)
+    const packetMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.08, 12, 12),
+      new THREE.MeshBasicMaterial({ color: 0x34d399 })
+    );
+    scene.add(packetMesh);
+
+    // ---------- 3D Projected Component & Wire Labels ----------
+    const labelsLayer = document.getElementById('labels-layer');
+    const LABEL_DEFS = [
+      { id: 'esp', text: 'ESP8266 NodeMCU', sub: 'MCU Brain', pos: [-1.3, 1.35, -0.6], part: 'esp', color: 'border-emerald-400/60 text-emerald-200' },
+      { id: 'gsm', text: 'SIM800L GSM', sub: '2G SMS Alert', pos: [-1.5, 0.95, 2.55], part: 'gsm', color: 'border-rose-400/60 text-rose-200' },
+      { id: 'battery', text: 'Li-ion + Solar', sub: '3.7V Power', pos: [-3.8, 1.35, 0.3], part: 'battery', color: 'border-blue-400/60 text-blue-200' },
+      { id: 'probe', text: 'Moisture Probe', sub: 'Pin A0', pos: [3.2, 2.65, 0.2], part: 'probe', color: 'border-amber-400/60 text-amber-200' },
+      { id: 'soil', text: 'Field Soil Block', sub: 'Root Zone', pos: [3.2, 0.3, 1.85], part: 'soil', color: 'border-stone-400/60 text-stone-200' },
+      { id: 'wire_a0', text: 'A0 Analog Signal', sub: '', pos: [1.6, 2.55, 0.2], part: 'probe', color: 'border-yellow-400/50 text-yellow-200', small: true },
+      { id: 'wire_uart', text: 'UART D1/D2', sub: '', pos: [-0.6, 0.55, 1.05], part: 'gsm', color: 'border-sky-400/50 text-sky-200', small: true },
+      { id: 'npk', text: 'V2 NPK Sensor (₹7k)', sub: 'Planned', pos: [4.1, 2.25, -0.55], part: 'npk', color: 'border-amber-400/70 text-amber-300', v2Only: true }
+    ];
+
+    const labelEls = {};
+    LABEL_DEFS.forEach((def) => {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = def.small
+        ? `pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 rounded-md border ${def.color} bg-slate-950/85 px-1.5 py-0.5 text-[10px] font-semibold backdrop-blur-sm shadow transition hover:scale-105`
+        : `pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 rounded-lg border ${def.color} bg-slate-950/90 px-2 py-1 text-[11px] font-bold backdrop-blur-sm shadow-lg transition hover:scale-105 flex items-center gap-1.5 whitespace-nowrap`;
+      el.innerHTML = def.sub
+        ? `<span>${def.text}</span><span class="rounded bg-white/10 px-1 py-0.2 text-[9px] font-medium text-slate-300">${def.sub}</span>`
+        : `<span>${def.text}</span>`;
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (def.part) selectPart(def.part, true);
+      });
+      labelsLayer.appendChild(el);
+      labelEls[def.id] = { el, vec: new THREE.Vector3(...def.pos), def };
+    });
+
+    function updateLabels() {
+      const w = wrap.clientWidth;
+      const h = wrap.clientHeight;
+      LABEL_DEFS.forEach((def) => {
+        const item = labelEls[def.id];
+        if (!state.showLabels || (def.v2Only && !state.showV2)) {
+          item.el.style.display = 'none';
+          return;
+        }
+        const projected = item.vec.clone().project(camera);
+        if (projected.z > 1 || projected.z < -1) {
+          item.el.style.display = 'none';
+          return;
+        }
+        const x = (projected.x * 0.5 + 0.5) * w;
+        const y = (-projected.y * 0.5 + 0.5) * h;
+        if (x < 40 || x > w - 40 || y < 40 || y > h - 30) {
+          item.el.style.display = 'none';
+          return;
+        }
+        item.el.style.display = def.small ? 'block' : 'flex';
+        item.el.style.left = `${x}px`;
+        item.el.style.top = `${y}px`;
+      });
+    }
+
+    // ---------- Custom Smooth Orbit Camera Controls ----------
+    const camState = { theta: 0.65, phi: 0.92, dist: 11.5, target: new THREE.Vector3(0.3, 0.6, 0.5) };
+    const camGoal = { theta: 0.65, phi: 0.92, dist: 11.5, target: new THREE.Vector3(0.3, 0.6, 0.5) };
+
+    function updateCamera() {
+      camState.theta += (camGoal.theta - camState.theta) * 0.12;
+      camState.phi += (camGoal.phi - camState.phi) * 0.12;
+      camState.dist += (camGoal.dist - camState.dist) * 0.12;
+      camState.target.lerp(camGoal.target, 0.12);
+
+      camera.position.x = camState.target.x + camState.dist * Math.sin(camState.phi) * Math.cos(camState.theta);
+      camera.position.y = camState.target.y + camState.dist * Math.cos(camState.phi);
+      camera.position.z = camState.target.z + camState.dist * Math.sin(camState.phi) * Math.sin(camState.theta);
+      camera.lookAt(camState.target);
+    }
+
+    let dragging = false, lastX = 0, lastY = 0, downX = 0, downY = 0;
+    const dom = renderer.domElement;
+    dom.addEventListener('pointerdown', (e) => {
+      dragging = true; lastX = e.clientX; lastY = e.clientY; downX = e.clientX; downY = e.clientY;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      camGoal.theta -= dx * 0.008;
+      camGoal.phi = Math.max(0.25, Math.min(1.45, camGoal.phi - dy * 0.008));
+    });
+    window.addEventListener('pointerup', (e) => {
+      if (dragging && Math.hypot(e.clientX - downX, e.clientY - downY) < 6) {
+        handleCanvasClick(e);
+      }
+      dragging = false;
+    });
+    dom.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      camGoal.dist = Math.max(4.5, Math.min(20, camGoal.dist + e.deltaY * 0.008));
+    }, { passive: false });
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    function handleCanvasClick(e) {
+      const rect = dom.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(clickableMeshes, false);
+      if (hits.length > 0 && hits[0].object.userData.partId) {
+        selectPart(hits[0].object.userData.partId, false);
+      }
+    }
+
+    // ---------- UI Updates & Logs ----------
+    const serialLog = document.getElementById('serial-log');
+    function addLog(msg, colorClass = 'text-emerald-300') {
+      const line = document.createElement('div');
+      line.className = colorClass;
+      const t = new Date().toLocaleTimeString('en-IN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      line.textContent = `[${t}] ${msg}`;
+      serialLog.prepend(line);
+      while (serialLog.children.length > 14) serialLog.removeChild(serialLog.lastChild);
+    }
+
+    function selectPart(partId, moveCam = true) {
+      state.selectedPart = partId;
+      const p = PARTS[partId];
+      document.getElementById('comp-title').textContent = p.title;
+      document.getElementById('comp-cost').textContent = p.cost;
+      document.getElementById('comp-desc').textContent = p.desc;
+      document.getElementById('comp-pins').textContent = p.pins;
+
+      document.querySelectorAll('.part-btn').forEach((btn) => {
+        const active = btn.dataset.part === partId;
+        btn.className = active
+          ? 'part-btn rounded-lg border border-emerald-500/60 bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-200'
+          : 'part-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-300 hover:bg-slate-700';
+      });
+
+      if (moveCam && p.cam) {
+        camGoal.theta = p.cam.theta;
+        camGoal.phi = p.cam.phi;
+        camGoal.dist = p.cam.dist;
+        camGoal.target.set(...p.cam.target);
+      }
+    }
+
+    function syncSensorUI() {
+      const m = state.moisture;
+      const crop = CROPS[state.crop];
+      document.getElementById('moisture-readout').textContent = `${m}%`;
+      document.getElementById('hud-moisture').textContent = `${m}%`;
+      document.getElementById('crop-badge').textContent = crop.name;
+
+      // Soil color interpolation: dry tan -> moist dark brown -> waterlogged dark
+      let soilHex, statusTxt, hudColor, ledColor, smsText;
+      if (m < crop.min) {
+        soilHex = 0xa17249;
+        statusTxt = 'Dry — Irrigation Needed';
+        hudColor = 'text-xl font-extrabold text-red-400';
+        ledColor = 0xef4444;
+        smsText = `SoilSense अलर्ट: आपके ${crop.genitive} में नमी ${m}% है। आज शाम ${crop.dur} करें।`;
+      } else if (m <= crop.max) {
+        soilHex = 0x5c3a21;
+        statusTxt = 'Optimal Moisture';
+        hudColor = 'text-xl font-extrabold text-emerald-400';
+        ledColor = 0x22c55e;
+        smsText = `SoilSense अलर्ट: आपके ${crop.genitive} में नमी ${m}% है (सही स्तर)। आज सिंचाई न करें।`;
+      } else {
+        soilHex = 0x2f1d11;
+        statusTxt = 'Over-Irrigated / Excess Water';
+        hudColor = 'text-xl font-extrabold text-sky-400';
+        ledColor = 0x38bdf8;
+        smsText = `SoilSense अलर्ट: आपके ${crop.genitive} में नमी ${m}% (ज़्यादा पानी) है। सिंचाई तुरंत रोकें।`;
+      }
+
+      soilMat.color.setHex(soilHex);
+      soilMat.roughness = m > crop.max ? 0.35 : 0.92;
+      document.getElementById('hud-moisture').className = hudColor;
+      document.getElementById('hud-status').textContent = statusTxt;
+      espLedMat.color.setHex(ledColor);
+      espLedMat.emissive.setHex(ledColor);
+      document.getElementById('sms-body').textContent = smsText;
+    }
+
+    // ---------- Event Bindings ----------
+    document.querySelectorAll('.cam-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const c = btn.dataset.cam;
+        if (c === 'iso') { camGoal.theta = 0.65; camGoal.phi = 0.92; camGoal.dist = 11.5; camGoal.target.set(0.3, 0.6, 0.5); }
+        if (c === 'top') { camGoal.theta = 1.57; camGoal.phi = 0.28; camGoal.dist = 11.0; camGoal.target.set(0, 0.5, 0.6); }
+        if (c === 'probe') { camGoal.theta = 0.5; camGoal.phi = 1.05; camGoal.dist = 7.5; camGoal.target.set(3.2, 0.8, 0.2); }
+        if (c === 'mcu') { camGoal.theta = -0.3; camGoal.phi = 0.85; camGoal.dist = 7.5; camGoal.target.set(-1.3, 0.5, 0.8); }
+      });
+    });
+
+    document.querySelectorAll('.part-btn').forEach((btn) => {
+      btn.addEventListener('click', () => selectPart(btn.dataset.part, true));
+    });
+
+    document.querySelectorAll('.crop-sel').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.crop = btn.dataset.crop;
+        document.querySelectorAll('.crop-sel').forEach((b) => {
+          const active = b.dataset.crop === state.crop;
+          b.className = active
+            ? 'crop-sel rounded-lg border border-emerald-500 bg-emerald-500/20 py-1.5 text-xs font-bold text-emerald-200'
+            : 'crop-sel rounded-lg border border-slate-700 bg-slate-800 py-1.5 text-xs font-semibold text-slate-300 hover:border-emerald-500';
+        });
+        syncSensorUI();
+        addLog(`Crop set -> ${CROPS[state.crop].name}`);
+      });
+    });
+
+    const moistureInput = document.getElementById('moisture-input');
+    moistureInput.addEventListener('input', (e) => {
+      state.moisture = Number(e.target.value);
+      syncSensorUI();
+    });
+
+    document.querySelectorAll('.preset-m').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.moisture = Number(btn.dataset.preset);
+        moistureInput.value = state.moisture;
+        syncSensorUI();
+        addLog(`Probe A0 reading: ${state.moisture}%`);
+      });
+    });
+
+    document.getElementById('btn-sim').addEventListener('click', () => {
+      state.simRunning = !state.simRunning;
+      document.getElementById('sim-btn-text').textContent = state.simRunning ? 'Simulation Running' : 'Simulation Paused';
+      addLog(state.simRunning ? 'Simulation resumed' : 'Simulation paused', 'text-amber-300');
+    });
+
+    document.getElementById('btn-enclosure').addEventListener('click', () => {
+      state.showCasing = !state.showCasing;
+      casingGroup.visible = state.showCasing;
+      document.getElementById('enc-btn-text').textContent = state.showCasing ? 'Hide Casing' : 'Show Casing';
+    });
+
+    document.getElementById('btn-v2').addEventListener('click', () => {
+      state.showV2 = !state.showV2;
+      npkGroup.visible = state.showV2;
+      document.getElementById('v2-btn-text').textContent = state.showV2 ? 'Hide V2 NPK' : 'V2 NPK (Planned)';
+      if (state.showV2) selectPart('npk', true);
+    });
+
+    document.getElementById('btn-autorotate').addEventListener('click', (e) => {
+      state.autoRotate = !state.autoRotate;
+      e.currentTarget.classList.toggle('border-emerald-500', state.autoRotate);
+      e.currentTarget.classList.toggle('text-emerald-300', state.autoRotate);
+    });
+
+    document.getElementById('btn-labels').addEventListener('click', (e) => {
+      state.showLabels = !state.showLabels;
+      document.getElementById('labels-btn-text').textContent = state.showLabels ? 'Labels: ON' : 'Labels: OFF';
+      e.currentTarget.classList.toggle('border-sky-500/60', state.showLabels);
+      e.currentTarget.classList.toggle('bg-sky-500/15', state.showLabels);
+      e.currentTarget.classList.toggle('text-sky-200', state.showLabels);
+    });
+
+    document.getElementById('btn-trigger-sms').addEventListener('click', () => {
+      state.pulseActive = true;
+      state.pulseProgress = 0;
+      document.getElementById('sms-time').textContent = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      addLog(`AT+CMGS="+919870885816" [Moisture=${state.moisture}%]`, 'text-sky-300');
+      addLog('SIM800L: SMS Delivered OK', 'text-emerald-400');
+    });
+
+    // ---------- Animation Loop ----------
+    let clockT = 0;
+    function animate() {
+      requestAnimationFrame(animate);
+      clockT += 0.03;
+
+      if (state.autoRotate && !dragging) {
+        camGoal.theta += 0.004;
+      }
+
+      if (state.simRunning) {
+        // Blink LEDs
+        espLedMat.emissiveIntensity = 0.8 + 0.8 * Math.sin(clockT * 3);
+        gsmLedMat.emissiveIntensity = Math.sin(clockT * 1.5) > 0.7 ? 2.0 : 0.2;
+
+        // Data packet moving from Probe -> ESP8266 -> SIM800L
+        const t = (clockT * 0.35) % 2;
+        if (t < 1) {
+          packetMesh.position.copy(signalCurve.getPointAt(t));
+          packetMesh.material.color.setHex(0xfacc15);
+        } else {
+          packetMesh.position.copy(uartCurve.getPointAt(t - 1));
+          packetMesh.material.color.setHex(0x38bdf8);
+        }
+        packetMesh.visible = true;
+      } else {
+        packetMesh.visible = false;
+      }
+
+      // GSM Antenna SMS Pulse Ring
+      if (state.pulseActive) {
+        state.pulseProgress += 0.03;
+        const s = 1 + state.pulseProgress * 7;
+        sigRing.scale.set(s, s, 1);
+        sigRingMat.opacity = Math.max(0, 1 - state.pulseProgress);
+        if (state.pulseProgress >= 1) {
+          state.pulseActive = false;
+          sigRingMat.opacity = 0;
+        }
+      }
+
+      updateCamera();
+      updateLabels();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = wrap.clientWidth / wrap.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+      syncSensorUI();
+      addLog('SoilSense V1 ESP8266 Boot OK');
+      addLog('SIM800L Network: Registered (2G)');
+      addLog(`Initial Moisture: ${state.moisture}%`);
+      animate();
+    });
+  </script>
+</body>
+</html>
